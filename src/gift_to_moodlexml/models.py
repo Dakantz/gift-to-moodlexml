@@ -77,3 +77,27 @@ class ShortAnswerQuestion(Question):
 
 
 Item = Category | Question
+
+
+_LIST_ITEM = re.compile(r"(?:[-*+]|\d+[.)])\s")
+
+
+def separate_lists(text: str) -> str:
+    """Put a blank line before each top-level markdown list (outside ``` blocks).
+
+    Markdown (python-markdown and pandoc) ignores a list that directly follows a
+    paragraph line, but GIFT questions join their lines with a single newline.
+    """
+    out: list[str] = []
+    prev_kind, in_code = None, False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+        m = None if in_code else _LIST_ITEM.match(line)
+        kind = m and ("ol" if m[0][0].isdigit() else "ul")
+        if kind and kind != prev_kind and out and out[-1].strip():
+            out.append("")
+        out.append(line)
+        if kind or not line.startswith(" "):  # indented lines continue an item
+            prev_kind = kind
+    return "\n".join(out)

@@ -1,5 +1,7 @@
 """Model objects -> LaTeX snippets (via pandoc)."""
 
+import re
+
 import pypandoc
 
 from .models import (
@@ -7,13 +9,27 @@ from .models import (
     Question,
     ShortAnswerQuestion,
     TrueFalseQuestion,
+    separate_lists,
 )
 
 ANSWER_SPACE = "\\vspace*{8em}\n"
 
 
 def md_to_tex(text: str, format: str = "markdown") -> str:
-    return pypandoc.convert_text(text, "latex", format=format)
+    if format == "markdown":
+        text = separate_lists(text)
+    res = pypandoc.convert_text(
+        text,
+        "latex",
+        format=format,
+        extra_args=["--syntax-highlighting", "tango"],
+    )
+    # replace &quot;
+    res = re.sub(r"&quot;", '"', res)
+    return res
+
+
+# highlight_style="pygments"
 
 
 def _checkboxes(options: list[str]) -> str:
@@ -34,5 +50,8 @@ def answer_tex(q: Question) -> str:
         case MultipleChoiceQuestion():
             return _checkboxes([md_to_tex(c.text).strip() for c in q.choices])
         case ShortAnswerQuestion():
-            return " {\\Large\\underline{\\hspace{5cm}}} " + md_to_tex(q.after_text).strip()
+            return (
+                " {\\Large\\underline{\\hspace{5cm}}} "
+                + md_to_tex(q.after_text).strip()
+            )
     return ANSWER_SPACE

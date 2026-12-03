@@ -37,3 +37,11 @@ def test_image_inlined(items, monkeypatch):
 def test_legacy_api():
     tree = g.generate_xml_from_questions(["$CATEGORY: X", "[markdown]\nQ? {F}"], None)
     assert len(tree.getroot().findall("question")) == 3
+
+
+def test_lists_after_paragraph():
+    q = g.parse_gift("[markdown]\nWhich:\n- a\n- b\n1. x\n2. y\n{}")[0]
+    html = g.moodle._question_html(q)[0]
+    assert "<ul>" in html and "<ol>" in html
+    tex = g.question_tex(q)
+    assert "\\begin{itemize}" in tex and "\\begin{enumerate}" in tex

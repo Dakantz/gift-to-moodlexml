@@ -13,6 +13,7 @@ from .models import (
     Question,
     ShortAnswerQuestion,
     TrueFalseQuestion,
+    separate_lists,
 )
 
 
@@ -48,7 +49,8 @@ def _question_html(q: Question) -> tuple[str, str]:
     text = re.sub(r"(```(\w+)?)", lambda m: f"\n{m.group(0)}\n", text)
     if q.format != "markdown":
         return text, q.format
-    return markdown.markdown(text, extensions=["extra", ImgBase64EncodeExtension()]), "html"
+    text = separate_lists(text)
+    return markdown.markdown(text, extensions=["extra", "sane_lists", ImgBase64EncodeExtension()]), "html"
 
 
 def question_to_xml(q: Question) -> etree._Element:
